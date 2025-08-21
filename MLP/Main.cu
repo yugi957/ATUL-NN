@@ -65,7 +65,7 @@ int main() {
 	l = 0.0;
 	vector<float> out, cleanOut, temparr;
 
-	int progressCheck = 500;
+	int progressCheck = 2000;
 
 	//batch gradient descent
 	gpu_start = clock();

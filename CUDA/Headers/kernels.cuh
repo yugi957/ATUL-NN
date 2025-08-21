@@ -346,7 +346,7 @@ __global__ void batchMakeGradient(float* grad, float* error_terms, float* output
 
 
 //This memory is really fragmented, but you get way more threads going off of cell than batchSize
-__global__ void averageGrad(float* batch_grad, float* gradient, int batchSize, float momentum, float* moments, int size, int for_size) {
+__global__ void averageGrad(float* batch_grad, int batchSize, float momentum, float* moments, int size, int for_size) {
 	int gid = threadIdx.x * size + blockIdx.x; //cell Id given error_term layer ; weights point to this cell
 	int batch = size * for_size;
 	if (gid > size * for_size) return;
@@ -356,11 +356,7 @@ __global__ void averageGrad(float* batch_grad, float* gradient, int batchSize, f
 	for (int i = 0;i < batchSize;i++) {
 		sum += batch_grad[gid + (i * batch)];
 	}
-	// sum /= batchSize;
-	moments[gid] = (momentum * moments[gid] + sum) / batchSize;
-	// moments[gid] = momentum * moments[gid] + (sum/batchSize);
-	// gradient[gid] = moments[gid];
-	// gradient[gid] = sum;
+	moments[gid] = momentum * moments[gid] + (sum/batchSize);
 }
 
 __global__ void avgOut(float* batch_outs, float* outs, int batchSize, int CIL) {

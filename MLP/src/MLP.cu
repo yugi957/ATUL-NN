@@ -42,7 +42,6 @@ void MultiLayerParatron::finalize() {
         }
     }
     cudaAllocate3dOffVectorHostRef(&d_weights_href, h_weights);
-    cudaAllocate3dOffVectorHostRef(&d_gradient_href, gradient);
     cudaAllocate3dOffVectorHostRef(&d_moments_href, moments);
 
     cudaMalloc((void**)&d_A_Fs, sizeof(activation_function) * A_Fs.size());
@@ -443,7 +442,7 @@ float MultiLayerParatron::aveBatchP(float* batchX, float* batchY) {
     }
 
     for (int i = 0;i < h_weights.size();i++) {
-        averageGrad << <cells_in_layer[i] + 1, cells_in_layer[i + 1], 0, streams[i] >> > (d_batch_grad_href[i], d_gradient_href[i], batchSize, momentum, d_moments_href[i], (cells_in_layer[i] + 1), cells_in_layer[i + 1]);
+        averageGrad << <cells_in_layer[i] + 1, cells_in_layer[i + 1], 0, streams[i] >> > (d_batch_grad_href[i], batchSize, momentum, d_moments_href[i], (cells_in_layer[i] + 1), cells_in_layer[i + 1]);
     }
     gpuErrorchk(cudaDeviceSynchronize());
 
