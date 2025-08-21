@@ -152,7 +152,8 @@ __global__ void batchSoftMax(float* output, int size, int batchSize) {
 	//printf("batch %d, cell 0 out: %f\n", threadIdx.x, local_output[0]);
 }
 
-__global__ void runBatchParatron(float* input, float* output, float* weights, activation_function A_F, int inputSize, int CIB, int CIL, float bias) {
+template<activation_function A_F>
+__global__ void runBatchParatron(float* input, float* output, float* weights, int inputSize, int CIB, int CIL, float bias) {
 	//inputs will be passed from parent kernel as output + 0
 	//output array will be passed as output + CIL[layer]
 
@@ -177,19 +178,15 @@ __global__ void runBatchParatron(float* input, float* output, float* weights, ac
 		sum += localInput[i] * localWeights[i];
 	}
 	sum += bias * localWeights[inputSize];
-	switch (A_F) {
-	case SIGMOID:
+
+	if constexpr (A_F == SIGMOID) {
 		sum = 1 / (1 + exp(-sum)); //sigmoid
-		break;
-	case RELU:
-		sum = (sum > 0) ? sum : 0; //ReLu
-		break;
-	case LEAKY_RELU:
-		sum = (sum > 0) ? sum : (.1 * sum); //ReLu
-		break;
-	case SOFTMAX:
+	} else if constexpr (A_F == RELU) {
+		if (sum <= 0) sum = 0; //ReLu
+	} else if constexpr (A_F == LEAKY_RELU) {
+		if (sum <= 0) sum *= .1; //Leaky ReLu
+	} else if constexpr (A_F == SOFTMAX) {
 		sum = exp(sum);
-		break;
 	}
 	output[gid] = sum;
 }
@@ -360,8 +357,9 @@ __global__ void averageGrad(float* batch_grad, float* gradient, int batchSize, f
 		sum += batch_grad[gid + (i * batch)];
 	}
 	// sum /= batchSize;
-	moments[gid] = momentum * moments[gid] + sum;
-	gradient[gid] = moments[gid] / batchSize;
+	moments[gid] = (momentum * moments[gid] + sum) / batchSize;
+	// moments[gid] = momentum * moments[gid] + (sum/batchSize);
+	// gradient[gid] = moments[gid];
 	// gradient[gid] = sum;
 }
 

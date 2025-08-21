@@ -122,10 +122,22 @@ void MultiLayerParatron::finalize() {
         cudaAllocate2dOffVectorHostRef(&d_batch_outs_href, batch_out);
         cudaAllocate2dOffVectorHostRef(&d_batch_errors_href, batch_err);
         cudaAllocate2dOffVectorHostRef(&d_batch_grad_href, batch_gradient);
-        cudaAllocate2dOffVectorHostRef(&d_batch_moments_href, batch_moments);
     }
 
-
+    // GPU Memory Usage Report  
+    size_t free_mem, total_mem;  
+    cudaMemGetInfo(&free_mem, &total_mem);  
+    size_t used_mem = total_mem - free_mem;  
+    
+    printf("=== GPU Memory Usage ===\n");  
+    printf("Total GPU Memory: %.2f MB\n", total_mem / (1024.0 * 1024.0));  
+    printf("Used GPU Memory:  %.2f MB (%.1f%%)\n",   
+        used_mem / (1024.0 * 1024.0),   
+        (used_mem * 100.0) / total_mem);  
+    printf("Free GPU Memory:  %.2f MB (%.1f%%)\n",   
+        free_mem / (1024.0 * 1024.0),   
+        (free_mem * 100.0) / total_mem);  
+    printf("========================\n");
 
     //cudaCopy3dBackToVector(&d_weights, weight_lengths);
 
@@ -239,7 +251,23 @@ void MultiLayerParatron::batchRun(float* d_batchX) {
         gpuErrorchk(cudaDeviceSynchronize());
     }
     for (int i = 1;i < layers;i++) {
-        runBatchParatron << < dim3(batchSize, (cells_in_layer[i] / 32) + 1), 32 >> > (d_batch_outs_href[i - 1], d_batch_outs_href[i], d_weights_href[i - 1], A_Fs[i - 1], cells_in_layer[i - 1], cells_in_layer[i] * batchSize, cells_in_layer[i], bias);
+        switch (A_Fs[i - 1]) {  
+            case SIGMOID:  
+                runBatchParatron<SIGMOID> << < dim3(batchSize, (cells_in_layer[i] / 32) + 1), 32 >> > (d_batch_outs_href[i - 1], d_batch_outs_href[i], d_weights_href[i - 1], cells_in_layer[i - 1], cells_in_layer[i] * batchSize, cells_in_layer[i], bias);  
+                break;  
+            case RELU:  
+                runBatchParatron<RELU> << < dim3(batchSize, (cells_in_layer[i] / 32) + 1), 32 >> > (d_batch_outs_href[i - 1], d_batch_outs_href[i], d_weights_href[i - 1], cells_in_layer[i - 1], cells_in_layer[i] * batchSize, cells_in_layer[i], bias);  
+                break;  
+            case LEAKY_RELU:  
+                runBatchParatron<LEAKY_RELU> << < dim3(batchSize, (cells_in_layer[i] / 32) + 1), 32 >> > (d_batch_outs_href[i - 1], d_batch_outs_href[i], d_weights_href[i - 1], cells_in_layer[i - 1], cells_in_layer[i] * batchSize, cells_in_layer[i], bias);  
+                break;  
+            case SOFTMAX:  
+                runBatchParatron<SOFTMAX> << < dim3(batchSize, (cells_in_layer[i] / 32) + 1), 32 >> > (d_batch_outs_href[i - 1], d_batch_outs_href[i], d_weights_href[i - 1], cells_in_layer[i - 1], cells_in_layer[i] * batchSize, cells_in_layer[i], bias);  
+                break;  
+            case PLACEHOLDER:  
+                runBatchParatron<PLACEHOLDER> << < dim3(batchSize, (cells_in_layer[i] / 32) + 1), 32 >> > (d_batch_outs_href[i - 1], d_batch_outs_href[i], d_weights_href[i - 1], cells_in_layer[i - 1], cells_in_layer[i] * batchSize, cells_in_layer[i], bias);  
+                break;  
+        }
         gpuErrorchk(cudaDeviceSynchronize());
     }
     if (A_Fs[layers - 2] == SOFTMAX) {
@@ -405,7 +433,7 @@ float MultiLayerParatron::aveBatchP(float* batchX, float* batchY) {
     gpuErrorchk(cudaDeviceSynchronize());
 
     for (int i = cells_in_layer.size() - 3;i >= 0;i--) {
-        batchGradient << <dim3(batchSize, (cells_in_layer[i + 1] / 32) + 1), 32 >> > (d_weights_href[i], d_batch_errors_href[i + 1], d_batch_errors_href[i], d_batch_outs_href[i + 1], cells_in_layer[i + 2], cells_in_layer[i + 1], cells_in_layer[i + 1] * batchSize, A_Fs[i]);
+        batchGradient << <dim3(batchSize, (cells_in_layer[i + 1] / 32) + 1), 32 >> > (d_weights_href[i], d_batch_errors_href[i + 1], d_batch_errors_href[i], d_batch_outs_href[i+1], cells_in_layer[i + 2], cells_in_layer[i + 1], cells_in_layer[i + 1] * batchSize, A_Fs[i]);
         gpuErrorchk(cudaDeviceSynchronize());
     }
 
@@ -420,7 +448,7 @@ float MultiLayerParatron::aveBatchP(float* batchX, float* batchY) {
     gpuErrorchk(cudaDeviceSynchronize());
 
     for (int i = 0;i < h_weights.size();i++) {
-        applyGrad << <cells_in_layer[i] + 1, cells_in_layer[i + 1], 0, streams[i] >> > (d_weights_href[i], d_gradient_href[i], eta, (cells_in_layer[i] + 1) * cells_in_layer[i + 1]);
+        applyGrad << <cells_in_layer[i] + 1, cells_in_layer[i + 1], 0, streams[i] >> > (d_weights_href[i], d_moments_href[i], eta, (cells_in_layer[i] + 1) * cells_in_layer[i + 1]);
     }
     gpuErrorchk(cudaDeviceSynchronize());
 

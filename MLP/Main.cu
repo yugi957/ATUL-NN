@@ -107,7 +107,7 @@ int main() {
 		//}
 	}
 	end = clock();
-	std::cout << "Training time taken: " << (end - start) << " seconds\n";
+	printExecution("Training time taken: ", start, end);
 
 	//stochastic gradient descent
 	//loss = 0.0;
