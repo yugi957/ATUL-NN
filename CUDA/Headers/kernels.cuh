@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <cstring>
+#include <cfloat>
 #include <time.h>
 #include <math.h>
 #include "../../MLP/Headers/MLP.cuh"
@@ -358,10 +359,10 @@ __global__ void averageGrad(float* batch_grad, float* gradient, int batchSize, f
 	for (int i = 0;i < batchSize;i++) {
 		sum += batch_grad[gid + (i * batch)];
 	}
-	sum /= batchSize;
+	// sum /= batchSize;
 	moments[gid] = momentum * moments[gid] + sum;
-	gradient[gid] = moments[gid];
-	//gradient[gid] = sum;
+	gradient[gid] = moments[gid] / batchSize;
+	// gradient[gid] = sum;
 }
 
 __global__ void avgOut(float* batch_outs, float* outs, int batchSize, int CIL) {

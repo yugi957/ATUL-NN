@@ -39,7 +39,7 @@ void MultiLayerPerceptron::addLayer(int CIL, activation_function func, vec3 dims
         cells_in_layer.push_back(CIL);
         outputs.push_back(vector<float>(CIL, 0.0));
         error_terms.push_back(vector<float>(CIL, 0.0));
-        cout << "bytes supposed to be using: " << long int(32 + 8 * CIL * (cells_in_layer[LL] + 1)) << endl;
+        cout << "bytes supposed to be using: " << static_cast<long int>(32 + 8 * CIL * (cells_in_layer[LL] + 1)) << endl;
         h_weights.push_back(vector<vector<float>>(CIL, vector<float>(cells_in_layer[LL] + 1, 0.0)));
         conv_weights.push_back(vector<vector<vector<vector<float>>>>(1, vector<vector<vector<float>>>(1, vector<vector<float>>(CIL, vector<float>(cells_in_layer[LL] + 1, 0.0)))));
         A_Fs.push_back(func);

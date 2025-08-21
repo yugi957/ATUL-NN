@@ -14,8 +14,8 @@ __global__ void gpu_convolve_volume(vec3 a_dim, float* a, size_t kernelSize, siz
 	int a_size = a_dim.x * a_dim.y * a_dim.z;
 	int out_id = (out_r * gridDim.y * out_depth) + (out_c * out_depth) + out_ch;
 
-	for (int i = 0, int r = r_start;i < kernelSize;i++, r++) {
-		for (int j = 0, int c = c_start;j < kernelSize;j++, c++) {
+	for (int i = 0, r = r_start;i < kernelSize;i++, r++) {
+		for (int j = 0, c = c_start;j < kernelSize;j++, c++) {
 			for (int ch = 0;ch < a_dim.z;ch++) {
 				int k_id = k_offset + (i * kernelSize * a_dim.z) + (j * a_dim.z) + ch;
 				int a_id = (r * a_dim.y * a_dim.z) + (c * a_dim.z) + ch;
@@ -47,8 +47,8 @@ __global__ void size_convolve_volume(vec3 a_dim, float* a, size_t kernelSize, ve
 	int k_offset = out_ch * kernelSize * kernelSize * a_dim.z;
 	int a_size = a_dim.x * a_dim.y * a_dim.z;
 
-	for (int i = 0, int r = r_start;i < kernelSize;i++, r++) {
-		for (int j = 0, int c = c_start;j < kernelSize;j++, c++) {
+	for (int i = 0, r = r_start;i < kernelSize;i++, r++) {
+		for (int j = 0, c = c_start;j < kernelSize;j++, c++) {
 			for (int ch = 0;ch < a_dim.z;ch++) {
 				int k_id = k_offset + (i * kernelSize * a_dim.z) + (j * a_dim.z) + ch;
 				int a_id = (r * a_dim.y * a_dim.z) + (c * a_dim.z) + ch;
@@ -72,8 +72,8 @@ __global__ void gpu_max_pool(vec3 a_dim, float* a, size_t poolSize, float* out, 
 	int a_size = a_dim.x * a_dim.y * a_dim.z;
 
 	float max = -FLT_MAX;
-	for (int i = 0, int r = r_start;i < poolSize;i++, r++) {
-		for (int j = 0, int c = c_start;j < poolSize;j++, c++) {
+	for (int i = 0, r = r_start;i < poolSize;i++, r++) {
+		for (int j = 0, c = c_start;j < poolSize;j++, c++) {
 			int a_id = (r * a_dim.y * a_dim.z) + (c * a_dim.z) + chan;
 			if (a_id >= 0 && a_id < a_size) {
 				float term = a[a_id];
@@ -103,8 +103,8 @@ __global__ void size_max_pool(vec3 a_dim, float* a, size_t poolSize, float* out,
 	int a_size = a_dim.x * a_dim.y * a_dim.z;
 
 	float max = -FLT_MAX;
-	for (int i = 0, int r = r_start;i < poolSize;i++, r++) {
-		for (int j = 0, int c = c_start;j < poolSize;j++, c++) {
+	for (int i = 0, r = r_start;i < poolSize;i++, r++) {
+		for (int j = 0, c = c_start;j < poolSize;j++, c++) {
 			int a_id = (r * a_dim.y * a_dim.z) + (c * a_dim.z) + chan;
 			if (a_id >= 0 && a_id < a_size) {
 				float term = a[a_id];
@@ -197,8 +197,8 @@ __global__ void gpu_backPool(vec3 a_dim, float* a, float* terms, vec3 out_dim, f
 
 	float max = -INFINITY;
 	int id;
-	for (int i = 0, int r = r_start;i < pool_size;i++, r++) {
-		for (int j = 0, int c = c_start;j < pool_size;j++, c++) {
+	for (int i = 0, r = r_start;i < pool_size;i++, r++) {
+		for (int j = 0, c = c_start;j < pool_size;j++, c++) {
 			int a_id = (r * a_dim.y * a_dim.z) + (c * a_dim.z) + chan;
 			if (a_id >= 0 && a_id < a_size) {
 				float term = a[a_id];

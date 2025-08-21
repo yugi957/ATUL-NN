@@ -3,14 +3,14 @@
 #include "device_launch_parameters.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <iostream>;
+#include <iostream>
 #include <vector>
 #include "../../general.h"
 
 using namespace std;
 #define gpuErrorchk(ans) {	gpuAssert((ans), __FILE__, __LINE__);}
 
-inline void gpuAssert(cudaError code, const char* file, int line);
+void gpuAssert(cudaError code, const char* file, int line);
 
 void cudaAllocate2dOffVectorHostRef(float*** d_inputs, vector<vector<float>> h_inputs);
 void cudaFree2dHostRef(float*** d_a, int size);

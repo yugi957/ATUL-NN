@@ -40,10 +40,14 @@ int main() {
 	printf("\n\nTESTING XOR GATE:::\n\n");
 	//MLP.print_weights();
 
-	cout << "0 0: " << MLP.Wrun({0,0})[0] << endl;
-	cout << "0 1: " << MLP.Wrun({0,1})[0] << endl;
-	cout << "1 0: " << MLP.Wrun({1,0})[0] << endl;
-	cout << "1 1: " << MLP.Wrun({1,1})[0] << endl;
+	vector<float> input = {0,0};
+	cout << "0 0: " << MLP.Wrun(input)[0] << endl;
+	input = {0,1};
+	cout << "0 1: " << MLP.Wrun(input)[0] << endl;
+	input = {1,0};
+	cout << "1 0: " << MLP.Wrun(input)[0] << endl;
+	input = {1,1};
+	cout << "1 1: " << MLP.Wrun(input)[0] << endl;
 
 	write4D(weight_data);
 	write2D(out_data);
@@ -92,7 +96,11 @@ int main() {
 
 	int progressCheck = 50;
 
-	vector<vector<float>> labels = autoencode(train_lbls, 10);
+	vector<float> flat_labels;  
+	for (const auto& label : train_lbls) {  
+		flat_labels.push_back(label[0]);  
+	}  
+	vector<vector<float>> labels = autoencode(flat_labels, 10);
 
 	mlp->train(train_imgs, labels, 4, 50);
 

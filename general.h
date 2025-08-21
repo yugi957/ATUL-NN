@@ -3,7 +3,7 @@
 #include "device_launch_parameters.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <iostream>;
+#include <iostream>
 #include <cstring>
 #include <time.h>
 #include <string>
@@ -13,6 +13,8 @@
 #include <numeric>
 #include <fstream>
 #include <type_traits>
+#include <algorithm>
+#include <cfloat>
 
 using namespace std;
 

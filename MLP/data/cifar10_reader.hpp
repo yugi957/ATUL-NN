@@ -19,16 +19,22 @@
 #include <vector>
 #include <cstdint>
 #include <memory>
-#include <direct.h> // For _getcwd
-#define GetCurrentDir _getcwd
-void print_working_directory() {
-    char buffer[FILENAME_MAX];
-    if (GetCurrentDir(buffer, FILENAME_MAX)) {
-        std::cout << "Current working directory: " << buffer << std::endl;
-    }
-    else {
-        std::cerr << "Error getting current working directory." << std::endl;
-    }
+#ifdef _WIN32  
+    #include <direct.h>  
+    #define GetCurrentDir _getcwd  
+#else  
+    #include <unistd.h>  
+    #define GetCurrentDir getcwd  
+#endif  
+  
+void print_working_directory() {  
+    char buffer[FILENAME_MAX];  
+    if (GetCurrentDir(buffer, FILENAME_MAX)) {  
+        std::cout << "Current working directory: " << buffer << std::endl;  
+    }  
+    else {  
+        std::cerr << "Error getting current working directory." << std::endl;  
+    }  
 }
 
 namespace cifar {

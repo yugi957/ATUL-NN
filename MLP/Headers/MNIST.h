@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <fstream>
 #include <vector>
+#include <iostream>
 using namespace std;
 
 int reverseInt(int i);

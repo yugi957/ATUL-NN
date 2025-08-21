@@ -12,3 +12,4 @@ x64/
 *.lib
 *.exp
 *.sln
+build/

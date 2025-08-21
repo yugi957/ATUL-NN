@@ -13,7 +13,7 @@
 using namespace std;
 
 int main() {
-
+	std::cout << "ATUL-NN: Multi-Layer Perceptron (MLP) Example\n";
 
 	vector<vector<float>> train_imgs, train_lbls, test_imgs, test_lbls;
 
@@ -24,39 +24,12 @@ int main() {
 	int batchSize = 25;
 	cout << "\n\n---------IMAGE CLASSIFIER----------\n\n";
 
-	printf("Size: %d\n", train_imgs[0].size());
-	//MultiLayerPerceptron* mlp = new MultiLayerPerceptron({s}, CROSS_ENTROPY, 1, .001);
-	//mlp->addLayer(512, SIGMOID);
-	//mlp->addLayer(512, SIGMOID);
-	//mlp->addLayer(10, SOFTMAX);
-	//MultiLayerPerceptron* test = new MultiLayerPerceptron({}, CROSS_ENTROPY, 1, .01, 0, 0);
-	//test->addLayer(784, RELU);
-	//test->addLayer(500, RELU);
-	//test->addLayer(300, RELU);
-	//test->addLayer(10, SOFTMAX);
-	//test->finalize();
 	MultiLayerParatron* mlpar = new MultiLayerParatron({ s }, CROSS_ENTROPY, 1, .01, 0.9, batchSize);
-	//mlpar->addLayer(784, RELU);
 	mlpar->addLayer(500, RELU);
 	mlpar->addLayer(300, RELU);
 	mlpar->addLayer(10, SOFTMAX);
-	/*MultiLayerParatron* mlpara = new MultiLayerParatron({ s }, CROSS_ENTROPY, 1, .01, 0, batchSize);
-	mlpara->addLayer(500, SIGMOID);
-	mlpara->addLayer(300, SIGMOID);
-	mlpara->addLayer(10, SOFTMAX);*/
 
-	//mlpara->finalize();
-	//test->finalize();
 	mlpar->finalize();
-	//for (int i = 0;i < test->h_weights.size();i++) {
-	//	for (int j = 0;j < test->h_weights[i].size();j++) {
-	//		for (int k = 0;k < test->h_weights[i][j].size();k++) {
-	//			//mlpar->h_weights[i][j][k] = mlp->h_weights[i][j][k];
-	//			mlpar->h_weights[i][j][k] = test->conv_weights[i][0][0][j][k];
-	//		}
-	//	}
-	//}
-	//compareHtoConvWeight(mlpar->h_weights, test->conv_weights);
 	cout << "Training Neural Network as Image Classifier...\n";
 	float loss = 0.0;
 	int numBatches = train_imgs.size() / batchSize;
@@ -65,8 +38,6 @@ int main() {
 	printf("Training on %d images and %d labels...\n", train_imgs.size(), train_lbls.size());
 
 	vector<float> temp = { 0,0,0,0,0,0,0,0,0,0 };
-	//vector<vector<float>> test = {{ 255/255.0,140/255.0,233/255.0,0/255.0,0/255.0,0/255.0,10/255.0,20/255.0,45/255.0,60/255.0}};
-	//vector<vector<float>> test = {{ 255/255.0,140/255.0,233/255.0,0/255.0}};
 	vector<vector<float>> train_encoders;
 	for (int i = 0;i < train_lbls.size();i++) {
 		temp[train_lbls[i][0]] = 1;
@@ -74,9 +45,6 @@ int main() {
 		temp[train_lbls[i][0]] = 0;
 	}
 	float** d_train_imgs, ** d_train_encoders, ** d_test;
-	//cudaAllocate2dOffVectorHostRef(&d_test, test);
-	//cudaAllocate2dOffVectorHostRef(&d_train_imgs, train_imgs);
-	//cudaAllocate2dOffVectorHostRef(&d_train_encoders, train_encoders);
 
 	vector<vector<float>> x_batches = batchify(&train_imgs, batchSize);
 	vector<vector<float>> y_batches = batchify(&train_encoders, batchSize);
@@ -88,10 +56,7 @@ int main() {
 
 	int size = test_imgs[0].size();
 
-	clock_t gpu_start, gpu_end;
-	//vector<float> out;
-	//vector<float> o;
-
+	clock_t gpu_start, gpu_end, total_start, total_end;
 
 	clock_t start, end;
 
@@ -104,26 +69,19 @@ int main() {
 
 	//batch gradient descent
 	gpu_start = clock();
+	start = clock();
 	for (int j = 0;j < 5;j++) {
 		if (j == 3) {
-			//mlpar->eta = .001;
-			//mlpar->momentum = .98;
+			mlpar->eta = .001;
+			mlpar->momentum = .98;
 		}
 		for (int i = 0;i < x_batches.size();i++) {
-			//vector<vector<float>> out = mlpar->getCleanerBp(d_x_batches[i], d_y_batches[i]);
 			l += mlpar->aveBatchP(d_x_batches[i], d_y_batches[i]);
-			//loss = test->Wbp(train_imgs[i], train_encoders[i]);
-			//mlpar->toCPU();
-			//compare2D(mlpar->outputs, mlp->outputs);
-			//compare2D(mlpar->error_terms, mlp->error_terms);
-			//compareHtoConvWeight(mlpar->h_weights, mlp->conv_weights);
-			//loss += mlpar->cleanerbp(d_x_batdches[i], d_y_batches[i]);
 			
 			if (i % (progressCheck / batchSize) == 0) {
 			//if (false) {
 				gpu_end = clock();
 				cout << "Ground Example " << i * batchSize << " error: " << l / ((progressCheck /batchSize)) << endl;
-				//cout << "Epoch: " << j << ", Example " << i * batchSize << " error: " << loss / (progressCheck / batchSize) << endl;
 				cout << endl;
 				l = 0.0;
 				printExecution("Time taken", gpu_start, gpu_end);
@@ -148,6 +106,8 @@ int main() {
 		//	gpu_start = clock();
 		//}
 	}
+	end = clock();
+	std::cout << "Training time taken: " << (end - start) << " seconds\n";
 
 	//stochastic gradient descent
 	//loss = 0.0;

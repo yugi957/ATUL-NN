@@ -1,6 +1,6 @@
 #include "../Headers/general.cuh"
 
-inline void gpuAssert(cudaError code, const char* file, int line) {
+void gpuAssert(cudaError code, const char* file, int line) {
 	bool abort = true;
 	if (code != cudaSuccess) {
 		fprintf(stderr, "GPUassert: %s %s %d\n", cudaGetErrorString(code), file, line);
@@ -13,8 +13,8 @@ void cudaAllocate2dOffVectorHostRef(float*** d_a, vector<vector<float>> h_a) {
 	*d_a = new float* [h_a.size()];
 	for (int i = 0;i < h_a.size();i++) {
 		if (vocal) printf("size %d: %d\n", i, h_a[i].size());
-		cudaMalloc((void**)&(*d_a)[i], sizeof(float) * h_a[i].size());
-		cudaMemcpy((*d_a)[i], &(h_a)[i][0], sizeof(float) * h_a[i].size(), cudaMemcpyHostToDevice);
+		gpuErrorchk(cudaMalloc((void**)&(*d_a)[i], sizeof(float) * h_a[i].size()));  
+        gpuErrorchk(cudaMemcpy((*d_a)[i], &(h_a)[i][0], sizeof(float) * h_a[i].size(), cudaMemcpyHostToDevice)); 
 	}
 	if (vocal) printf("\n");
 }
@@ -263,7 +263,7 @@ vector<vector<vector<float>>> cudaCopy3dBackToVectorHref(float*** d_a, vector<ve
 	float** h_a_href = new float* [lengths.size()];
 	int size = 0;
 	for (int i = 0;i < lengths.size();i++) {
-		float sum = 0;
+		int sum = 0;
 		for (int j = 0;j < lengths[i].size();j++) {
 			sum += lengths[i][j];
 		}

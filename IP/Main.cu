@@ -82,7 +82,7 @@ int main() {
 	cudaMemcpy(d_kernel, BLUR3D, sizeof(float) * 3 * 3 * 3, cudaMemcpyHostToDevice);
 	dim3 gridDim(vol_conv_dims.x, vol_conv_dims.y, (vol_conv_dims.z + 32 - 1) / 32);
 	clock_t gpu_start = clock();
-	convolve_volume << <gridDim, 32 >> > (vec3(img.rows, img.cols, img.channels()), d_a, 3, 1, d_kernel, d_conv_data, 2, 1);
+	gpu_convolve_volume << <gridDim, 32 >> > (vec3(img.rows, img.cols, img.channels()), d_a, 3, 1, d_kernel, d_conv_data, 2, 1);
 	clock_t gpu_end = clock();
 	printExecution("GPU conv time", gpu_start, gpu_end);
 	cudaMemcpy(h_conv_data, d_conv_data, sizeof(float) * vol_conv_dims.x * vol_conv_dims.y * vol_conv_dims.z, cudaMemcpyDeviceToHost);
@@ -92,7 +92,7 @@ int main() {
 	gpu_start = clock();
 	cudaMalloc(&d_max_data, sizeof(float) * max_dims.x * max_dims.y * max_dims.z);
 	gridDim = dim3(max_dims.x, max_dims.y, (max_dims.z + 32 - 1) / 32);
-	max_pool << <gridDim, 32 >> > (vec3(img.rows, img.cols, img.channels()), d_a, 2, d_max_data, 0, 2);
+	gpu_max_pool << <gridDim, 32 >> > (vec3(img.rows, img.cols, img.channels()), d_a, 2, d_max_data, 0, 2);
 	gpu_end = clock();
 	printExecution("GPU Max time", gpu_start, gpu_end);
 	cudaMemcpy(h_max_data, d_max_data, sizeof(float) * max_dims.x * max_dims.y * max_dims.z, cudaMemcpyDeviceToHost);
