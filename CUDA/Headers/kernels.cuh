@@ -276,13 +276,14 @@ __global__ void batchErrorLayer(float* error_terms, float* x, float* y, int size
 	int batch = threadIdx.x;
 	float* local_x = x + (batch * size);
 	float* local_y = y + (batch * size);
+	float* local_error_terms = error_terms + (batch * size);
 	for (int i = 0;i < size;i++) {
 		switch (L_F) {
 		case(MSE):
-			error_terms[i] = 2 * (local_x[i] - local_y[i]);
+			local_error_terms[i] = 2 * (local_x[i] - local_y[i]);
 			break;
 		case(CROSS_ENTROPY):
-			error_terms[i] = local_x[i] - local_y[i];
+			local_error_terms[i] = local_x[i] - local_y[i];
 			break;
 		}
 	}
