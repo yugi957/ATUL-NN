@@ -473,6 +473,13 @@ vector<vector<float>> MultiLayerParatron::getAveP(float* batchX, float* batchY) 
 
 void MultiLayerParatron::toCPU() {
     this->h_weights = cudaCopy3dBackToVectorHref(&d_weights_href, weight_lengths);
-    this->error_terms = cudaCopy2dBackToVectorHref(&d_error_terms_href, vector<int>(cells_in_layer.begin() + 1, cells_in_layer.end()));
-    this->outputs = cudaCopy2dBackToVectorHref(&d_outputs_href, cells_in_layer);
+    vector<int> error_lengths;
+    for(int i = 0;i < cells_in_layer.size()-1;i++) error_lengths.push_back(cells_in_layer[i + 1] * batchSize);
+
+    //this->error_terms = cudaCopy2dBackToVectorHref(&d_error_terms_href, vector<int>(cells_in_layer.begin() + 1, cells_in_layer.end()));
+    this->error_terms = cudaCopy2dBackToVectorHref(&d_batch_errors_href, error_lengths);
+    // this->outputs = cudaCopy2dBackToVectorHref(&d_outputs_href, cells_in_layer);
+    vector<int> lengths;
+    for(int i = 0;i < cells_in_layer.size()-1;i++) lengths.push_back((cells_in_layer[i] + 1) * cells_in_layer[i + 1] * batchSize);
+    this->outputs = cudaCopy2dBackToVectorHref(&d_batch_grad_href, lengths);
 }
