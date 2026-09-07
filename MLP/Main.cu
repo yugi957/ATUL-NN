@@ -15,6 +15,41 @@ using namespace std;
 int main() {
 	std::cout << "ATUL-NN: Multi-Layer Perceptron (MLP) Example\n";
 
+	MultiLayerParatron* test = new MultiLayerParatron({ 2 }, CROSS_ENTROPY, 1, .01, 0, 3);
+	test->addLayer(3, RELU);
+	test->addLayer(2, SOFTMAX);
+	test->finalize();
+
+	vector<vector<float>> inputs = {{2,1, 0,3, -1,1}};
+	vector<vector<float>> labels = { {1,0, 0,1, 1,0} };
+	vector<vector<float>> weights = {{1,-1,0,0,1,0,2,0,-1}, {1,-1,0,0,0,1,1,0}};
+
+	float ** d_inputs, ** d_labels, ** d_weights;
+
+	cudaAllocate2dOffVectorHostRef(&d_inputs, inputs);
+	cudaAllocate2dOffVectorHostRef(&d_labels, labels);
+	cudaAllocate2dOffVectorHostRef(&d_weights, weights);
+	test->d_weights_href = d_weights;
+
+	vector<vector<float>> o = test->getBatchRun(d_inputs[0]);
+	test->aveBatchP(d_inputs[0], d_labels[0]);
+	test->toCPU();
+	for(int i = 0;i < test->h_weights.size();i++){
+		std::cout << "[";
+		for(int j = 0;j < test->h_weights[i].size();j++){
+			std::cout << "[";
+			for(int k = 0;k < test->h_weights[i][j].size();k++){
+				std::cout << "[";
+				std::cout << test->h_weights[i][j][k] << ", ";
+			}
+			std::cout << "], \n";
+		}
+		std::cout << "], \n";
+	}
+	std::cout << "]\n";
+
+	//stop debugger here to compare values.
+
 	vector<vector<float>> train_imgs, train_lbls, test_imgs, test_lbls;
 
 	getMNIST(&train_imgs, &train_lbls, &test_imgs, &test_lbls);
@@ -65,7 +100,7 @@ int main() {
 	l = 0.0;
 	vector<float> out, cleanOut, temparr;
 
-	int progressCheck = 500;
+	int progressCheck = 2000;
 
 	//batch gradient descent
 	gpu_start = clock();
@@ -107,7 +142,7 @@ int main() {
 		//}
 	}
 	end = clock();
-	std::cout << "Training time taken: " << (end - start) << " seconds\n";
+	printExecution("Training time taken: ", start, end);
 
 	//stochastic gradient descent
 	//loss = 0.0;

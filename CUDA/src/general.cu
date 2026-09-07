@@ -252,6 +252,8 @@ vector<float> cudaCopy2dBackTo1dVector(float** d_a, vector<int> lengths) {
 vector<vector<float>> cudaCopy2dBackToVectorHref(float*** d_a, vector<int> lengths) {
 	vector<vector<float>> a = vector<vector<float>>(lengths.size());
 	for (int i = 0;i < lengths.size();i++) {
+		std::cout << "length[" << i << "] = " << lengths[i] << std::endl;
+		std::cout << "d_a[" << i << "] = " << d_a[i] << std::endl;
 		a[i] = vector<float>(lengths[i]);
 		gpuErrorchk(cudaMemcpy(&a[i][0], (*d_a)[i], sizeof(float) * lengths[i], cudaMemcpyDeviceToHost));
 	}

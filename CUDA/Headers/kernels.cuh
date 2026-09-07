@@ -152,7 +152,8 @@ __global__ void batchSoftMax(float* output, int size, int batchSize) {
 	//printf("batch %d, cell 0 out: %f\n", threadIdx.x, local_output[0]);
 }
 
-__global__ void runBatchParatron(float* input, float* output, float* weights, activation_function A_F, int inputSize, int CIB, int CIL, float bias) {
+template<activation_function A_F>
+__global__ void runBatchParatron(float* input, float* output, float* weights, int inputSize, int CIB, int CIL, float bias) {
 	//inputs will be passed from parent kernel as output + 0
 	//output array will be passed as output + CIL[layer]
 
@@ -177,19 +178,15 @@ __global__ void runBatchParatron(float* input, float* output, float* weights, ac
 		sum += localInput[i] * localWeights[i];
 	}
 	sum += bias * localWeights[inputSize];
-	switch (A_F) {
-	case SIGMOID:
+
+	if constexpr (A_F == SIGMOID) {
 		sum = 1 / (1 + exp(-sum)); //sigmoid
-		break;
-	case RELU:
-		sum = (sum > 0) ? sum : 0; //ReLu
-		break;
-	case LEAKY_RELU:
-		sum = (sum > 0) ? sum : (.1 * sum); //ReLu
-		break;
-	case SOFTMAX:
+	} else if constexpr (A_F == RELU) {
+		if (sum <= 0) sum = 0; //ReLu
+	} else if constexpr (A_F == LEAKY_RELU) {
+		if (sum <= 0) sum *= .1; //Leaky ReLu
+	} else if constexpr (A_F == SOFTMAX) {
 		sum = exp(sum);
-		break;
 	}
 	output[gid] = sum;
 }
@@ -279,13 +276,14 @@ __global__ void batchErrorLayer(float* error_terms, float* x, float* y, int size
 	int batch = threadIdx.x;
 	float* local_x = x + (batch * size);
 	float* local_y = y + (batch * size);
+	float* local_error_terms = error_terms + (batch * size);
 	for (int i = 0;i < size;i++) {
 		switch (L_F) {
 		case(MSE):
-			error_terms[i] = 2 * (local_x[i] - local_y[i]);
+			local_error_terms[i] = 2 * (local_x[i] - local_y[i]);
 			break;
 		case(CROSS_ENTROPY):
-			error_terms[i] = local_x[i] - local_y[i];
+			local_error_terms[i] = local_x[i] - local_y[i];
 			break;
 		}
 	}
@@ -309,6 +307,7 @@ __global__ void batchGradient(float* weights, float* for_terms, float* terms, fl
 	for (int i = 0;i < for_CIL;i++) {
 		int cellOffset = (CIL + 1) * i;
 		err_sum += weights[cellOffset + cid] * for_terms[i + for_offset];
+		if(blockIdx.x == 2 && CIL == 3) printf("err_sum[%d]: %f (added %f * %f = %f)\n", cid, err_sum, weights[cellOffset + cid], for_terms[i + for_offset]);
 	}
 	float derivative;
 	switch (A_F) {
@@ -330,6 +329,7 @@ __global__ void batchMakeGradient(float* grad, float* error_terms, float* output
 	int gid = blockId + (CIL + 1) * threadIdx.x + blockIdx.y;
 	int wid = (CIL + 1) * threadIdx.x + blockIdx.y;
 	if (gid > (CIL + 1) * forCIL * batchSize) return;
+	if(gid == 0) printf("forCIL: %d\n", forCIL);
 
 	int err_offset = forCIL * blockIdx.x;
 	float* local_errors = error_terms + err_offset;
@@ -340,6 +340,7 @@ __global__ void batchMakeGradient(float* grad, float* error_terms, float* output
 
 	//if (threadIdx.x == 0 && blockIdx.x == 0) printf("weight: %f ; batch: %d ; err_offset: %d ; out_offset: %d\n", weights[wid], batch, err_offset, out_offset);
 	float dW = local_errors[threadIdx.x] * local_outs[blockIdx.y];
+	if(blockIdx.x == 2 && blockIdx.y == 3) printf("dW[%d] = %f * %f = %f\n", gid, local_errors[threadIdx.x], local_outs[blockIdx.y], dW);
 	if (blockIdx.y == CIL) {
 		dW = local_errors[threadIdx.x] * bias;
 	}
@@ -349,8 +350,9 @@ __global__ void batchMakeGradient(float* grad, float* error_terms, float* output
 
 
 //This memory is really fragmented, but you get way more threads going off of cell than batchSize
-__global__ void averageGrad(float* batch_grad, float* gradient, int batchSize, float momentum, float* moments, int size, int for_size) {
-	int gid = threadIdx.x * size + blockIdx.x; //cell Id given error_term layer ; weights point to this cell
+__global__ void averageGrad(float* batch_grad, int batchSize, float momentum, float* moments, int size, int for_size) {
+	// int gid = threadIdx.x * size + blockIdx.x; //cell Id given error_term layer ; weights point to this cell
+	int gid = blockIdx.x * blockDim.x + threadIdx.x;  // Standard 2D-to-1D mapping
 	int batch = size * for_size;
 	if (gid > size * for_size) return;
 
@@ -359,10 +361,8 @@ __global__ void averageGrad(float* batch_grad, float* gradient, int batchSize, f
 	for (int i = 0;i < batchSize;i++) {
 		sum += batch_grad[gid + (i * batch)];
 	}
-	// sum /= batchSize;
-	moments[gid] = momentum * moments[gid] + sum;
-	gradient[gid] = moments[gid] / batchSize;
-	// gradient[gid] = sum;
+	// moments[gid] = momentum * moments[gid] + (sum/batchSize);
+	moments[gid] = momentum * moments[gid] + (1.0f - momentum) * (sum/batchSize);
 }
 
 __global__ void avgOut(float* batch_outs, float* outs, int batchSize, int CIL) {
